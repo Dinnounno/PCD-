@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeaGuard AI — Deteksi Penyakit Daun Teh</title>
+  <link rel="stylesheet" href="/Ui/stlye.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">🌿</div>
+      <div>
+        <h1>TeaGuard AI</h1>
+        <span class="subtitle">Sistem Klasifikasi Penyakit Daun Teh</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div id="wsStatus" class="status-badge status-offline">
+        <span class="dot"></span>
+        <span id="wsStatusText">Menghubungkan Server...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigasi Pemisah Halaman: Landing Page (Pindai) vs History Page -->
+  <nav class="page-tabs" aria-label="Navigasi Halaman">
+    <button id="tabScan" class="tab-btn active" type="button">
+      🔍 Pindai Daun
+    </button>
+    <button id="tabHistory" class="tab-btn" type="button">
+      🕒 Riwayat Deteksi <span id="historyBadge" class="badge-count">0</span>
+    </button>
+  </nav>
+
+  <!-- HALAMAN 1: LANDING PAGE (PEMINDAIAN & HASIL AKTIF) -->
+  <main id="pageScan" class="workspace">
+    <div class="app-grid">
+      <!-- Kolom Kiri / Atas: Input Kamera & Alat -->
+      <section class="panel camera-panel">
+        <div class="panel-header">
+          <h2>Pemindaian Sampel Daun</h2>
+          <span id="sourceTag" class="tag">Siap Memindai</span>
+        </div>
+
+        <div class="viewport-box">
+          <img id="previewImage" alt="Pratinjau Daun Teh" class="hidden" />
+          <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+
+          <div id="emptyPlaceholder" class="placeholder">
+            <div class="placeholder-icon">🍃</div>
+            <p>Unggah foto daun, aktifkan kamera live, atau jalankan alat untuk mulai mendeteksi.</p>
+          </div>
+
+          <div id="scanOverlay" class="scan-overlay hidden">
+            <div class="scan-line"></div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <label for="fileInput" class="btn btn-primary">
+            📁 Unggah Foto Daun
+          </label>
+          <input type="file" id="fileInput" accept="image/*" hidden />
+
+          <button id="btnToggleCam" class="btn btn-secondary" type="button">
+            📷 Kamera Live
+          </button>
+          <button id="btnCaptureCam" class="btn btn-accent hidden" type="button">
+            ⚡ Jepret & Analisis
+          </button>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan / Bawah: Hasil Diagnosis (Kosong saat awal dibuka) -->
+      <section class="panel result-panel">
+        <div class="panel-header">
+          <h2>Hasil Analisis AI</h2>
+          <span id="lastUpdated" class="timestamp hidden"></span>
+        </div>
+
+        <!-- Tampilan Awal Sebelum Ada Pemindaian -->
+        <div id="resultIdleState" class="idle-box">
+          <div class="idle-icon">🔬</div>
+          <h3>Belum Ada Hasil Analisis</h3>
+          <p>
+            Hasil diagnosis penyakit, tingkat keyakinan model, dan saran penanganan akan muncul di sini setelah gambar daun diproses.
+          </p>
+        </div>
+
+        <!-- Konten Hasil (Hanya muncul setelah ada prediksi nyata) -->
+        <div id="resultActiveContent" class="hidden">
+          <div id="diagnosisCard" class="diagnosis-card state-neutral">
+            <div class="diag-top">
+              <span id="severityBadge" class="severity-badge">-</span>
+              <span id="topConfidence" class="confidence-value">0.0%</span>
+            </div>
+
+            <h3 id="diseaseTitle" class="disease-title">-</h3>
+            <p id="scientificName" class="scientific-name">-</p>
+
+            <div class="main-progress-track">
+              <div id="mainProgressBar" class="main-progress-fill" style="width: 0%"></div>
+            </div>
+
+            <div class="advice-box">
+              <strong>🌱 Saran Penanganan:</strong>
+              <p id="treatmentAdvice">-</p>
+            </div>
+          </div>
+
+          <!-- Daftar Skor Probabilitas Semua Kelas (Read-Only) -->
+          <div class="prob-section">
+            <div class="prob-header">
+              <span>Distribusi Skor Probabilitas Kelas</span>
+              <span class="readonly-hint">Read-Only</span>
+            </div>
+            <div id="probabilityList" class="prob-list select-none" aria-readonly="true">
+              <!-- Diisi otomatis oleh JavaScript setelah prediksi -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- HALAMAN 2: HISTORY PAGE (RIWAYAT DETEKSI TERPISAH) -->
+  <section id="pageHistory" class="workspace hidden">
+    <div class="panel history-page-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Riwayat Deteksi Daun Teh</h2>
+          <p class="panel-sub">Catatan seluruh sampel yang telah dianalisis pada sesi ini</p>
+        </div>
+        <button id="btnClearHistory" class="btn-clear hidden" type="button">
+          🗑️ Hapus Riwayat
+        </button>
+      </div>
+
+      <div id="historyEmptyState" class="idle-box">
+        <div class="idle-icon">📋</div>
+        <h3>Riwayat Masih Kosong</h3>
+        <p>Belum ada daun yang dipindai. Silakan pindah ke tab <strong>Pindai Daun</strong> untuk melakukan deteksi pertama.</p>
+      </div>
+
+      <div id="historyGrid" class="history-cards-grid hidden">
+        <!-- Kartu riwayat diisi otomatis oleh JavaScript -->
+      </div>
+    </div>
+  </section>
+
+  <script src="/Ui/script.js"></script>
+</body>
+</html>
